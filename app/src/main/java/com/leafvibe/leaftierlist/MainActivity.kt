@@ -1,0 +1,261 @@
+package com.leafvibe.leaftierlist
+
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+private data class Tier(val id:String,val name:String,val colour:Long,val ids:List<String> = emptyList())
+private data class Board(val id:String,val title:String,val category:String,val tiers:List<Tier>)
+private data class Asset(val id:String,val title:String,val category:String,val description:String,val notes:String,val image:String)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState:Bundle?) {
+        super.onCreate(savedInstanceState)
+        val prefs=getSharedPreferences("leaftierlist",MODE_PRIVATE)
+        val initialAssets=readAssets(prefs.getString("assets",null))
+        val initialBoards=readBoards(prefs.getString("boards",null))
+        setContent {
+            var assets by remember { mutableStateOf(initialAssets) }
+            var boards by remember { mutableStateOf(initialBoards) }
+            fun save(a:List<Asset> = assets,b:List<Board> = boards) {
+                prefs.edit().putString("assets",writeAssets(a)).putString("boards",writeBoards(b)).apply()
+                assets=a; boards=b
+            }
+            LeafApp(assets,boards,::save) { source ->
+                val file=File(filesDir,"leaf_"+System.currentTimeMillis()+".img")
+                contentResolver.openInputStream(Uri.parse(source))?.use { input -> file.outputStream().use { input.copyTo(it) } }
+                file.absolutePath
+            }
+        }
+    }
+}
+
+@Composable
+private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List<Board>)->Unit,copyImage:(String)->String) {
+    var page by remember { mutableIntStateOf(0) }
+    var openBoard by remember { mutableStateOf<String?>(null) }
+    var openAsset by remember { mutableStateOf<String?>(null) }
+    var boardDialog by remember { mutableStateOf(false) }
+    var boardEdit by remember { mutableStateOf<String?>(null) }
+    var boardName by remember { mutableStateOf("") }
+    var boardCategory by remember { mutableStateOf("Mes classements") }
+    var assetDialog by remember { mutableStateOf(false) }
+    var assetEdit by remember { mutableStateOf<String?>(null) }
+    var assetName by remember { mutableStateOf("") }
+    var assetCategory by remember { mutableStateOf("Divers") }
+    var description by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var image by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var addAsset by remember { mutableStateOf<String?>(null) }
+    var targetBoard by remember { mutableStateOf("") }
+    var targetTier by remember { mutableIntStateOf(0) }
+    val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if(uri!=null) { image=copyImage(uri.toString()); if(assetName.isBlank()) assetName="Nouvelle image" }
+    }
+    val board=boards.firstOrNull { it.id==openBoard }
+    val asset=assets.firstOrNull { it.id==openAsset }
+
+    MaterialTheme(colorScheme=darkColorScheme(primary=LeafColour.Accent,background=LeafColour.Background,surface=LeafColour.Surface)) {
+        Scaffold(containerColor=LeafColour.Background,topBar={
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("LeafTierList",fontSize=25.sp,fontWeight=FontWeight.Bold)
+                        Text("Classe • Compare • Conserve",color=LeafColour.Accent,fontSize=12.sp)
+                    }
+                    Icon(Icons.Default.FilterList,null,tint=LeafColour.Accent)
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Rechercher…")},leadingIcon={Icon(Icons.Default.Search,null)})
+            }
+        },bottomBar={
+            NavigationBar(containerColor=LeafColour.Surface) {
+                NavigationBarItem(page==0,{page=0;openBoard=null},icon={Icon(Icons.Default.Dashboard,null)},label={Text("Tableaux")})
+                NavigationBarItem(page==1,{page=1;openBoard=null},icon={Icon(Icons.Default.Collections,null)},label={Text("LeafLibrary")})
+                NavigationBarItem(page==2,{page=2;openBoard=null},icon={Icon(Icons.Default.StickyNote2,null)},label={Text("LeafNotes")})
+            }
+        }) { pad ->
+            Column(Modifier.fillMaxSize().padding(pad).padding(horizontal=14.dp)) {
+                if(board!=null) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        IconButton(onClick={openBoard=null}) { Icon(Icons.Default.ArrowBack,null) }
+                        Column(Modifier.weight(1f)) { Text(board.title,fontWeight=FontWeight.Bold,fontSize=19.sp); Text(board.category,color=LeafColour.Muted,fontSize=11.sp) }
+                        IconButton(onClick={boardEdit=board.id;boardName=board.title;boardCategory=board.category;boardDialog=true}) { Icon(Icons.Default.Edit,null) }
+                        IconButton(onClick={save(assets,boards.filterNot{it.id==board.id});openBoard=null}) { Icon(Icons.Default.Delete,null,tint=Color.Red) }
+                    }
+                    Text("CLASSEMENT PAR COULEUR",color=LeafColour.Accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),contentPadding=PaddingValues(vertical=10.dp)) {
+                        items(board.tiers.size) { index ->
+                            val tier=board.tiers[index]
+                            Row(Modifier.fillMaxWidth().heightIn(min=94.dp).background(LeafColour.Surface,RoundedCornerShape(12.dp)).padding(6.dp)) {
+                                Box(Modifier.width(48.dp).fillMaxHeight().background(Color(tier.colour),RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center) { Text(tier.name,color=Color.Black,fontSize=9.sp,fontWeight=FontWeight.Bold) }
+                                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=6.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    tier.ids.mapNotNull { id->assets.firstOrNull{it.id==id} }.forEach { item ->
+                                        Column(Modifier.padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                            if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(60.dp).clip(RoundedCornerShape(8.dp)).clickable{openAsset=item.id})
+                                            else Box(Modifier.size(60.dp).background(LeafColour.SurfaceAlt,RoundedCornerShape(8.dp)).clickable{openAsset=item.id},contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
+                                            Text(item.title,fontSize=9.sp,maxLines=1)
+                                            Row {
+                                                if(index>0) IconButton(onClick={moveAsset(board,item.id,index,index-1,assets,boards,save)},modifier=Modifier.size(26.dp)){Icon(Icons.Default.KeyboardArrowUp,null)}
+                                                if(index<board.tiers.lastIndex) IconButton(onClick={moveAsset(board,item.id,index,index+1,assets,boards,save)},modifier=Modifier.size(26.dp)){Icon(Icons.Default.KeyboardArrowDown,null)}
+                                            }
+                                        }
+                                    }
+                                    TextButton(onClick={page=1}) { Icon(Icons.Default.Add,null);Text("Image") }
+                                }
+                            }
+                        }
+                    }
+                    Text("Ajoute une image depuis LeafLibrary, puis sélectionne ce tableau.",color=LeafColour.Muted,fontSize=11.sp)
+                } else when(page) {
+                    0 -> {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text("MES TABLEAUX",color=LeafColour.Accent,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            FilledTonalButton(onClick={boardEdit=null;boardName="";boardCategory="Mes classements";boardDialog=true}){Icon(Icons.Default.Add,null);Text("Créer")}
+                        }
+                        val grouped=boards.filter{it.title.contains(query,true)||it.category.contains(query,true)}.groupBy{it.category}
+                        LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=10.dp)) {
+                            grouped.forEach { (category,list) ->
+                                item { Text(category,color=LeafColour.Muted,fontWeight=FontWeight.SemiBold) }
+                                items(list,key={it.id}) { b ->
+                                    Row(Modifier.fillMaxWidth().background(LeafColour.Surface,RoundedCornerShape(14.dp)).clickable{openBoard=b.id}.padding(13.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        Icon(Icons.Default.ViewKanban,null,tint=LeafColour.Accent)
+                                        Column(Modifier.weight(1f).padding(horizontal=10.dp)){Text(b.title,fontWeight=FontWeight.Bold);Text(b.tiers.sumOf{it.ids.size}.toString()+" image(s)",color=LeafColour.Muted,fontSize=11.sp)}
+                                        IconButton(onClick={boardEdit=b.id;boardName=b.title;boardCategory=b.category;boardDialog=true}){Icon(Icons.Default.Edit,null)}
+                                        IconButton(onClick={save(assets,boards.filterNot{it.id==b.id})}){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red)}
+                                    }
+                                }
+                            }
+                            if(grouped.isEmpty()) item { Empty("Aucun tableau. Crée ton premier classement.") }
+                        }
+                    }
+                    1,2 -> {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)){Text(if(page==1)"LEAFLIBRARY" else "LEAFNOTES",color=LeafColour.Accent,fontWeight=FontWeight.Bold);Text(if(page==1)"Images réutilisables" else "Fiches et notes personnelles",color=LeafColour.Muted,fontSize=11.sp)}
+                            FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory=if(page==1)"Divers" else "Notes";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text(if(page==1)"Importer" else "Nouvelle note")}
+                        }
+                        val visible=assets.filter{it.title.contains(query,true)||it.category.contains(query,true)||it.description.contains(query,true)||it.notes.contains(query,true)}.filter{page==1||it.notes.isNotBlank()||it.description.isNotBlank()}
+                        val grouped=visible.groupBy{it.category}
+                        LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=10.dp)) {
+                            grouped.forEach { (cat,list) ->
+                                item { Text(cat,color=LeafColour.Muted,fontWeight=FontWeight.SemiBold) }
+                                items(list,key={it.id}) { item ->
+                                    Row(Modifier.fillMaxWidth().background(LeafColour.Surface,RoundedCornerShape(13.dp)).clickable{openAsset=item.id}.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(66.dp).clip(RoundedCornerShape(9.dp))) else Box(Modifier.size(66.dp).background(LeafColour.SurfaceAlt,RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
+                                        Column(Modifier.weight(1f).padding(horizontal=9.dp)){Text(item.title,fontWeight=FontWeight.SemiBold);Text(item.description.ifBlank{item.notes.ifBlank{"Aucune description"}},color=LeafColour.Muted,fontSize=11.sp,maxLines=2)}
+                                        IconButton(onClick={save(assets.filterNot{it.id==item.id},boards.map{b->b.copy(tiers=b.tiers.map{t->t.copy(ids=t.ids-item.id)})})}){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red)}
+                                    }
+                                }
+                            }
+                            if(visible.isEmpty()) item { Empty(if(page==1)"Bibliothèque vide. Importe une image." else "Aucune note pour le moment.") }
+                        }
+                    }
+                }
+            }
+        }
+
+        if(boardDialog) AlertDialog(onDismissRequest={boardDialog=false},title={Text(if(boardEdit==null)"Créer un tableau" else "Modifier le tableau")},text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                OutlinedTextField(boardName,{boardName=it},label={Text("Nom du tableau")})
+                OutlinedTextField(boardCategory,{boardCategory=it},label={Text("Catégorie du tableau")})
+            }
+        },confirmButton={TextButton(onClick={
+            if(boardName.isNotBlank()){
+                val id=boardEdit?:("board_"+System.currentTimeMillis())
+                val old=boards.firstOrNull{it.id==id}
+                val next=if(old==null) boards+Board(id,boardName.trim(),boardCategory.trim().ifBlank{"Sans catégorie"},defaultTiers()) else boards.map{if(it.id==id)it.copy(title=boardName.trim(),category=boardCategory.trim())else it}
+                save(assets,next)
+            };boardDialog=false
+        }){Text("Enregistrer")}},dismissButton={TextButton(onClick={boardDialog=false}){Text("Annuler")}})
+
+        if(assetDialog) AlertDialog(onDismissRequest={assetDialog=false},title={Text("Fiche LeafLibrary / LeafNotes")},text={
+            Column(Modifier.heightIn(max=480.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                if(image.isNotBlank()) AsyncImage(image,null,Modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(10.dp)))
+                OutlinedButton(onClick={picker.launch("image/*")},Modifier.fillMaxWidth()){Icon(Icons.Default.AddPhotoAlternate,null);Text("Choisir une image")}
+                OutlinedTextField(assetName,{assetName=it},label={Text("Titre")})
+                OutlinedTextField(assetCategory,{assetCategory=it},label={Text("Catégorie d'image")})
+                OutlinedTextField(description,{description=it},label={Text("Description")},minLines=2)
+                OutlinedTextField(notes,{notes=it},label={Text("Notes personnelles")},minLines=2)
+            }
+        },confirmButton={TextButton(onClick={
+            if(assetName.isNotBlank()){
+                val id=assetEdit?:("asset_"+System.currentTimeMillis())
+                val item=Asset(id,assetName.trim(),assetCategory.trim().ifBlank{"Divers"},description.trim(),notes.trim(),image)
+                save(if(assetEdit==null)assets+item else assets.map{if(it.id==id)item else it},boards)
+            };assetDialog=false
+        }){Text("Enregistrer")}},dismissButton={TextButton(onClick={assetDialog=false}){Text("Annuler")}})
+
+        if(asset!=null) AlertDialog(onDismissRequest={openAsset=null},title={Text(asset.title)},text={
+            Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
+                if(asset.image.isNotBlank()) AsyncImage(asset.image,null,Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(10.dp)))
+                Text(asset.category,color=LeafColour.Accent)
+                Text(asset.description.ifBlank{"Aucune description."})
+                Text("Notes : "+asset.notes.ifBlank{"Aucune note."},color=LeafColour.Muted)
+            }
+        },confirmButton={TextButton(onClick={
+            assetEdit=asset.id;assetName=asset.title;assetCategory=asset.category;description=asset.description;notes=asset.notes;image=asset.image;openAsset=null;assetDialog=true
+        }){Text("Modifier")}},dismissButton={
+            Row {
+                TextButton(onClick={addAsset=asset.id;openAsset=null;targetBoard=boards.firstOrNull()?.id.orEmpty();targetTier=0}){Text("Ajouter à un tableau")}
+                TextButton(onClick={openAsset=null}){Text("Fermer")}
+            }
+        })
+
+        if(addAsset!=null) {
+            val chosen=boards.firstOrNull{it.id==targetBoard}
+            AlertDialog(onDismissRequest={addAsset=null},title={Text("Ajouter au tableau")},text={
+                Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    boards.forEach{b->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(targetBoard==b.id,{targetBoard=b.id;targetTier=0});Text(b.title)}}
+                    chosen?.tiers?.forEachIndexed{i,t->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(targetTier==i,{targetTier=i});Box(Modifier.size(20.dp).background(Color(t.colour),RoundedCornerShape(4.dp)));Text(t.name)}}
+                }
+            },confirmButton={TextButton(onClick={
+                if(chosen!=null&&targetTier in chosen.tiers.indices){
+                    val tiers=chosen.tiers.mapIndexed{i,t->if(i==targetTier&&addAsset !in t.ids)t.copy(ids=t.ids+addAsset!!)else t}
+                    save(assets,boards.map{if(it.id==chosen.id)it.copy(tiers=tiers)else it})
+                };addAsset=null
+            }){Text("Ajouter")}},dismissButton={TextButton(onClick={addAsset=null}){Text("Annuler")}})
+        }
+    }
+}
+
+private fun moveAsset(board:Board,id:String,from:Int,to:Int,assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List<Board>)->Unit){
+    if(to !in board.tiers.indices)return
+    val updated=board.tiers.mapIndexed{i,t->when(i){from->t.copy(ids=t.ids-id);to->t.copy(ids=t.ids+id);else->t}}
+    save(assets,boards.map{if(it.id==board.id)it.copy(tiers=updated)else it})
+}
+@Composable private fun Empty(label:String){Box(Modifier.fillMaxWidth().padding(25.dp),contentAlignment=Alignment.Center){Text(label,color=LeafColour.Muted)}}
+private fun defaultTiers()=listOf(
+    Tier("t1","Rouge",0xFFE53935),Tier("t2","Rouge-orangé",0xFFF4511E),Tier("t3","Orange",0xFFFB8C00),
+    Tier("t4","Jaune",0xFFFBC02D),Tier("t5","Vert clair",0xFF9CCC65),Tier("t6","Vert",0xFF43A047),Tier("t7","Vert foncé",0xFF16865A)
+)
+private fun writeAssets(list:List<Asset>)=JSONArray().apply{list.forEach{put(JSONObject().put("id",it.id).put("title",it.title).put("category",it.category).put("description",it.description).put("notes",it.notes).put("image",it.image))}}.toString()
+private fun readAssets(raw:String?):List<Asset>=runCatching{val a=JSONArray(raw?: "[]");(0 until a.length()).map{a.getJSONObject(it).let{j->Asset(j.optString("id"),j.optString("title"),j.optString("category"),j.optString("description"),j.optString("notes"),j.optString("image"))}}}.getOrDefault(emptyList())
+private fun writeBoards(list:List<Board>)=JSONArray().apply{list.forEach{b->val ts=JSONArray().apply{b.tiers.forEach{t->put(JSONObject().put("id",t.id).put("name",t.name).put("colour",t.colour).put("ids",JSONArray(t.ids)))}};put(JSONObject().put("id",b.id).put("title",b.title).put("category",b.category).put("tiers",ts))}}.toString()
+private fun readBoards(raw:String?):List<Board>=runCatching{val a=JSONArray(raw?: "[]");(0 until a.length()).map{a.getJSONObject(it).let{b->val ts=b.optJSONArray("tiers")?:JSONArray();val tiers=(0 until ts.length()).map{ts.getJSONObject(it).let{t->val ids=t.optJSONArray("ids")?:JSONArray();Tier(t.optString("id"),t.optString("name"),t.optLong("colour"),(0 until ids.length()).map{ids.getString(it)})}};Board(b.optString("id"),b.optString("title"),b.optString("category"),tiers)}}}.getOrDefault(emptyList())
