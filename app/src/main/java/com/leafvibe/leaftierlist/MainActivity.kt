@@ -128,7 +128,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List
                                             }
                                         }
                                     }
-                                    TextButton(onClick={page=1}) { Icon(Icons.Default.Add,null);Text("Image") }
+                                    TextButton(onClick={openBoard=null;page=1}) { Icon(Icons.Default.Add,null);Text("Image") }
                                 }
                             }
                         }
