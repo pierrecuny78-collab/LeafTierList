@@ -7,10 +7,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,14 +43,17 @@ class MainActivity : ComponentActivity() {
         val prefs=getSharedPreferences("leaftierlist",MODE_PRIVATE)
         val initialAssets=readAssets(prefs.getString("assets",null))
         val initialBoards=readBoards(prefs.getString("boards",null))
+        val initialCategoryColours=readCategoryColours(prefs.getString("category_colours",null))
         setContent {
             var assets by remember { mutableStateOf(initialAssets) }
             var boards by remember { mutableStateOf(initialBoards) }
+            var categoryColours by remember { mutableStateOf(initialCategoryColours) }
             fun save(a:List<Asset> = assets,b:List<Board> = boards) {
                 prefs.edit().putString("assets",writeAssets(a)).putString("boards",writeBoards(b)).apply()
                 assets=a; boards=b
             }
-            LeafApp(assets,boards,::save) { source ->
+            fun saveCategoryColours(next:Map<String,Long>) { prefs.edit().putString("category_colours",writeCategoryColours(next)).apply(); categoryColours=next }
+            LeafApp(assets,boards,categoryColours,::save,::saveCategoryColours) { source ->
                 val file=File(filesDir,"leaf_"+System.currentTimeMillis()+".img")
                 contentResolver.openInputStream(Uri.parse(source))?.use { input -> file.outputStream().use { input.copyTo(it) } }
                 file.absolutePath
@@ -57,7 +63,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List<Board>)->Unit,copyImage:(String)->String) {
+private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<String,Long>,save:(List<Asset>,List<Board>)->Unit,saveCategoryColours:(Map<String,Long>)->Unit,copyImage:(String)->String) {
     var page by remember { mutableIntStateOf(0) }
     var openBoard by remember { mutableStateOf<String?>(null) }
     var openAsset by remember { mutableStateOf<String?>(null) }
@@ -76,6 +82,11 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List
     var addAsset by remember { mutableStateOf<String?>(null) }
     var targetBoard by remember { mutableStateOf("") }
     var targetTier by remember { mutableIntStateOf(0) }
+    var categoryDialog by remember { mutableStateOf(false) }
+    var editingCategory by remember { mutableStateOf("Divers") }
+    var categoryColour by remember { mutableLongStateOf(0xFF22C55E) }
+    val categoryPalette=listOf(0xFFE53935L,0xFFF4511EL,0xFFFB8C00L,0xFFFBC02DL,0xFF22C55EL,0xFF16865AL,0xFF2196F3L,0xFF7E57C2L,0xFFEC407AL,0xFF90A4AEL)
+    fun categoryTint(name:String)=Color(categoryColours[name]?:0xFF22C55E)
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) { image=copyImage(uri.toString()); if(assetName.isBlank()) assetName="Nouvelle image" }
     }
@@ -164,10 +175,10 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List
                         val grouped=visible.groupBy{it.category}
                         LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=10.dp)) {
                             grouped.forEach { (cat,list) ->
-                                item { Text(cat,color=LeafColour.Muted,fontWeight=FontWeight.SemiBold) }
+                                item { Row(verticalAlignment=Alignment.CenterVertically) { Text(cat,color=LeafColour.Muted,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f)); IconButton(onClick={editingCategory=cat;categoryColour=categoryColours[cat]?:0xFF22C55E;categoryDialog=true}) { Icon(Icons.Default.Palette,null,tint=categoryTint(cat)) } } }
                                 items(list,key={it.id}) { item ->
                                     Row(Modifier.fillMaxWidth().background(LeafColour.Surface,RoundedCornerShape(13.dp)).clickable{openAsset=item.id}.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
-                                        if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(66.dp).clip(RoundedCornerShape(9.dp))) else Box(Modifier.size(66.dp).background(LeafColour.SurfaceAlt,RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
+                                        if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(66.dp).border(3.dp,categoryTint(item.category),RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp))) else Box(Modifier.size(66.dp).border(3.dp,categoryTint(item.category),RoundedCornerShape(9.dp)).background(LeafColour.SurfaceAlt,RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
                                         Column(Modifier.weight(1f).padding(horizontal=9.dp)){Text(item.title,fontWeight=FontWeight.SemiBold);Text(item.description.ifBlank{item.notes.ifBlank{"Aucune description"}},color=LeafColour.Muted,fontSize=11.sp,maxLines=2)}
                                         IconButton(onClick={save(assets.filterNot{it.id==item.id},boards.map{b->b.copy(tiers=b.tiers.map{t->t.copy(ids=t.ids-item.id)})})}){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red)}
                                     }
@@ -179,6 +190,8 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List
                 }
             }
         }
+
+        if(categoryDialog) AlertDialog(onDismissRequest={categoryDialog=false},title={Text("Personnaliser la catégorie")},text={ Column(verticalArrangement=Arrangement.spacedBy(10.dp)) { Text("Couleur de bordure pour « $editingCategory »"); Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) { categoryPalette.forEach { c -> Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(Color(c)).border(if(categoryColour==c)3.dp else 1.dp,if(categoryColour==c)Color.White else LeafColour.Muted,RoundedCornerShape(8.dp)).clickable{categoryColour=c}) } }; Text("Cette couleur encadre automatiquement les images de cette catégorie.",color=LeafColour.Muted,fontSize=12.sp) } },confirmButton={TextButton(onClick={saveCategoryColours(categoryColours+ (editingCategory to categoryColour));categoryDialog=false}){Text("Appliquer")}},dismissButton={TextButton(onClick={categoryDialog=false}){Text("Annuler")}})
 
         if(boardDialog) AlertDialog(onDismissRequest={boardDialog=false},title={Text(if(boardEdit==null)"Créer un tableau" else "Modifier le tableau")},text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -254,6 +267,8 @@ private fun defaultTiers()=listOf(
     Tier("t1","Rouge",0xFFE53935),Tier("t2","Rouge-orangé",0xFFF4511E),Tier("t3","Orange",0xFFFB8C00),
     Tier("t4","Jaune",0xFFFBC02D),Tier("t5","Vert clair",0xFF9CCC65),Tier("t6","Vert",0xFF43A047),Tier("t7","Vert foncé",0xFF16865A)
 )
+private fun writeCategoryColours(map:Map<String,Long>)=JSONObject().apply{map.forEach{(k,v)->put(k,v)}}.toString()
+private fun readCategoryColours(raw:String?):Map<String,Long> =runCatching{val j=JSONObject(raw?: "{}");j.keys().asSequence().associateWith{j.optLong(it,0xFF22C55E)}}.getOrDefault(emptyMap())
 private fun writeAssets(list:List<Asset>)=JSONArray().apply{list.forEach{put(JSONObject().put("id",it.id).put("title",it.title).put("category",it.category).put("description",it.description).put("notes",it.notes).put("image",it.image))}}.toString()
 private fun readAssets(raw:String?): List<Asset> =runCatching{val a=JSONArray(raw?: "[]");(0 until a.length()).map{a.getJSONObject(it).let{j->Asset(j.optString("id"),j.optString("title"),j.optString("category"),j.optString("description"),j.optString("notes"),j.optString("image"))}}}.getOrDefault(emptyList())
 private fun writeBoards(list:List<Board>)=JSONArray().apply{list.forEach{b->val ts=JSONArray().apply{b.tiers.forEach{t->put(JSONObject().put("id",t.id).put("name",t.name).put("colour",t.colour).put("ids",JSONArray(t.ids)))}};put(JSONObject().put("id",b.id).put("title",b.title).put("category",b.category).put("tiers",ts))}}.toString()
