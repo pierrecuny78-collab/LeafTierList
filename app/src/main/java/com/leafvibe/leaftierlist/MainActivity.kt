@@ -145,9 +145,9 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                     LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),contentPadding=PaddingValues(vertical=10.dp)) {
                         items(board.tiers.size) { index ->
                             val tier=board.tiers[index]
-                            Row(Modifier.fillMaxWidth().heightIn(min=if(compact) 78.dp else 94.dp).background(Color(tier.colour).copy(alpha=0.16f),RoundedCornerShape(12.dp)).border(1.dp,Color(tier.colour).copy(alpha=0.75f),RoundedCornerShape(12.dp)).padding(6.dp)) {
+                            Row(Modifier.fillMaxWidth().heightIn(min=if(compact) 78.dp else 94.dp).background(Color(tier.colour).copy(alpha=0.27f),RoundedCornerShape(12.dp)).border(1.5.dp,Color(tier.colour),RoundedCornerShape(12.dp)).padding(6.dp)) {
                                 Column(Modifier.width(if(compact) 68.dp else 86.dp).fillMaxHeight().padding(horizontal=4.dp),horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.Center) {
-                                    Text(tier.name,color=Color(tier.colour),fontWeight=FontWeight.Bold,fontSize=if(compact)9.sp else 11.sp,maxLines=2)
+                                    Text(tier.name,color=if(index==3) Color(0xFF4A3022) else Color.White,fontWeight=FontWeight.Bold,fontSize=if(compact)9.sp else 11.sp,maxLines=2,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(Color(tier.colour)).padding(horizontal=5.dp,vertical=6.dp))
                                 }
                                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=4.dp),verticalAlignment=Alignment.CenterVertically) {
                                     tier.ids.mapNotNull { id->assets.firstOrNull{it.id==id} }.forEach { item ->
@@ -356,8 +356,8 @@ private fun moveAsset(board:Board,id:String,from:Int,to:Int,assets:List<Asset>,b
 }
 @Composable private fun Empty(label:String){Box(Modifier.fillMaxWidth().padding(25.dp),contentAlignment=Alignment.Center){Text(label,color=LeafColour.Muted)}}
 private fun defaultTiers()=listOf(
-    Tier("t1","Rouge",0xFF6B4A35),Tier("t2","Rouge-orangé",0xFF8A6248),Tier("t3","Orange",0xFFB58A62),
-    Tier("t4","Jaune",0xFFE0CDAE),Tier("t5","Vert clair",0xFF9ABBA5),Tier("t6","Vert",0xFF3D8A6B),Tier("t7","Vert foncé",0xFF206B4D)
+    Tier("t1","Brun profond",0xFF6B3F2A),Tier("t2","Terracotta",0xFFA65335),Tier("t3","Orange brûlé",0xFFC7793A),
+    Tier("t4","Ocre doré",0xFFD5A64A),Tier("t5","Sauge",0xFFA6B879),Tier("t6","Vert feuille",0xFF4F9565),Tier("t7","Vert profond",0xFF206B4D)
 )
 private fun writeCategoryColours(map:Map<String,Long>)=JSONObject().apply{map.forEach{(k,v)->put(k,v)}}.toString()
 private fun readCategoryColours(raw:String?):Map<String,Long> =runCatching{val j=JSONObject(raw?: "{}");j.keys().asSequence().associateWith{j.optLong(it,0xFF22C55E)}}.getOrDefault(emptyMap())
