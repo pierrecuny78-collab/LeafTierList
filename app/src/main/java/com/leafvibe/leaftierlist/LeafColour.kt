@@ -2,22 +2,22 @@ package com.leafvibe.leaftierlist
 
 import androidx.compose.ui.graphics.Color
 
-// Shared LeafColour palette: deep navy interface with a clear red-to-green tier scale.
+// LeafColour: warm interface with a red, orange, yellow and green identity.
 object LeafColour {
-    val Background = Color(0xFF0F1B2B)
-    val Surface = Color(0xFF192A3D)
-    val SurfaceAlt = Color(0xFF22364B)
-    val Text = Color(0xFFF4F7FA)
-    val Muted = Color(0xFFB7C5D3)
-    val Accent = Color(0xFF22C55E)
-    val AccentBlue = Color(0xFF2196F3)
+    val Background = Color(0xFF241713)
+    val Surface = Color(0xFF35211D)
+    val SurfaceAlt = Color(0xFF4A2B23)
+    val Text = Color(0xFFFFF4E8)
+    val Muted = Color(0xFFE8C9B6)
+    val Accent = Color(0xFFFF8A3D)
+    val AccentBlue = Color(0xFFFFB52E)
     val TierColours = listOf(
-        Color(0xFFE53935), // red
-        Color(0xFFF4511E), // red-orange
-        Color(0xFFFB8C00), // orange
-        Color(0xFFFBC02D), // yellow
-        Color(0xFF9CCC65), // yellow-green
-        Color(0xFF43A047), // green
-        Color(0xFF16865A)  // deep green
+        Color(0xFFE53935),
+        Color(0xFFF4511E),
+        Color(0xFFFB8C00),
+        Color(0xFFFBC02D),
+        Color(0xFF9CCC65),
+        Color(0xFF43A047),
+        Color(0xFF16865A)
     )
 }
