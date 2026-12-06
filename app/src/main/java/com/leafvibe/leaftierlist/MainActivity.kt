@@ -85,6 +85,8 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     var targetTier by remember { mutableIntStateOf(0) }
     var categoryDialog by remember { mutableStateOf(false) }
     var categoryManager by remember { mutableStateOf(false) }
+    var categoryName by remember { mutableStateOf("") }
+    var categoryRenameFrom by remember { mutableStateOf<String?>(null) }
     var editingCategory by remember { mutableStateOf("Divers") }
     var categoryColour by remember { mutableLongStateOf(0xFF22C55E) }
     var sortLibraryAZ by remember { mutableStateOf(false) }
@@ -203,6 +205,39 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                 }
             }
         }
+
+        if(categoryManager) AlertDialog(onDismissRequest={categoryManager=false},title={Text("Gérer les catégories")},text={
+            Column(Modifier.heightIn(max=420.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(categoryName,{categoryName=it},label={Text(if(categoryRenameFrom==null)"Nouvelle catégorie" else "Nom de la catégorie")},singleLine=true)
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    TextButton(onClick={
+                        val n=categoryName.trim()
+                        if(n.isNotBlank()) {
+                            val old=categoryRenameFrom
+                            if(old==null) {
+                                if((assets.map{it.category}+categoryColours.keys).none{it.equals(n,true)}) saveCategoryColours(categoryColours+(n to 0xFF22C55E))
+                            } else if(!n.equals(old,true)) {
+                                save(assets.map{if(it.category==old)it.copy(category=n)else it},boards)
+                                saveCategoryColours((categoryColours-old)+(n to (categoryColours[old]?:0xFF22C55E)))
+                            }
+                            categoryName="";categoryRenameFrom=null
+                        }
+                    }){Text(if(categoryRenameFrom==null)"Créer" else "Renommer")}
+                    TextButton(onClick={categoryName="";categoryRenameFrom=null}){Text("Nouveau")}
+                }
+                (assets.map{it.category}+categoryColours.keys).distinct().sorted().forEach { cat ->
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text(cat,Modifier.weight(1f))
+                        IconButton(onClick={editingCategory=cat;categoryColour=categoryColours[cat]?:0xFF22C55E;categoryDialog=true}){Icon(Icons.Default.Palette,null,tint=categoryTint(cat))}
+                        IconButton(onClick={categoryName=cat;categoryRenameFrom=cat}){Icon(Icons.Default.Edit,null)}
+                        IconButton(onClick={
+                            save(assets.map{if(it.category==cat)it.copy(category="Divers")else it},boards)
+                            saveCategoryColours(categoryColours-cat)
+                        }){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red)}
+                    }
+                }
+            }
+        },confirmButton={TextButton(onClick={categoryManager=false;categoryName="";categoryRenameFrom=null}){Text("Terminé")}})
 
         if(categoryDialog) AlertDialog(onDismissRequest={categoryDialog=false},title={Text("Personnaliser la catégorie")},text={ Column(verticalArrangement=Arrangement.spacedBy(10.dp)) { Text("Couleur de bordure pour « $editingCategory »"); Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) { categoryPalette.forEach { c -> Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(Color(c)).border(if(categoryColour==c)3.dp else 1.dp,if(categoryColour==c)Color.White else LeafColour.Muted,RoundedCornerShape(8.dp)).clickable{categoryColour=c}) } }; Text("Cette couleur encadre automatiquement les images de cette catégorie.",color=LeafColour.Muted,fontSize=12.sp) } },confirmButton={TextButton(onClick={saveCategoryColours(categoryColours+ (editingCategory to categoryColour));categoryDialog=false}){Text("Appliquer")}},dismissButton={TextButton(onClick={categoryDialog=false}){Text("Annuler")}})
 
