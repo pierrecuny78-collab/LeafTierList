@@ -35,7 +35,7 @@ import java.io.File
 
 private data class Tier(val id:String,val name:String,val colour:Long,val ids:List<String> = emptyList())
 private data class Board(val id:String,val title:String,val category:String,val tiers:List<Tier>)
-private data class Asset(val id:String,val title:String,val category:String,val description:String,val notes:String,val image:String)
+private data class Asset(val id:String,val title:String,val category:String,val description:String,val notes:String,val image:String,val favorite:Boolean = false)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState:Bundle?) {
@@ -85,7 +85,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     var categoryDialog by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf("Divers") }
     var categoryColour by remember { mutableLongStateOf(0xFF22C55E) }
-    var sortLibraryAZ by remember { mutableStateOf(false) }
+    var sortLibraryAZ by remember { mutableStateOf(false) }\n    var favoritesOnly by remember { mutableStateOf(false) }
     val categoryPalette=listOf(0xFFE53935L,0xFFF4511EL,0xFFFB8C00L,0xFFFBC02DL,0xFF22C55EL,0xFF16865AL,0xFF2196F3L,0xFF7E57C2L,0xFFEC407AL,0xFF90A4AEL)
     fun categoryTint(name:String)=Color(categoryColours[name]?:0xFF22C55E)
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -170,10 +170,10 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                     1 -> {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)){Text("LEAFLIBRARY",color=LeafColour.Accent,fontWeight=FontWeight.Bold);Text(if(sortLibraryAZ)"Tri : A → Z" else "Tri : plus récentes",color=LeafColour.Muted,fontSize=11.sp)}
-                            IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=LeafColour.Accent)}
+                            IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=LeafColour.Accent)}\n                            IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)Color(0xFFFFC107)else LeafColour.Accent)}
                             FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text(if(page==1)"Importer" else "Nouvelle note")}
                         }
-                        val visible=assets.filter{it.title.contains(query,true)||it.category.contains(query,true)||it.description.contains(query,true)||it.notes.contains(query,true)}.let{if(sortLibraryAZ)it.sortedBy{a->a.title.lowercase()}else it.sortedByDescending{a->a.id.substringAfterLast("_").toLongOrNull()?:0L}}
+                        val visible=assets.filter{(!favoritesOnly||it.favorite)&&(it.title.contains(query,true)||it.category.contains(query,true)||it.description.contains(query,true)||it.notes.contains(query,true))}.let{if(sortLibraryAZ)it.sortedBy{a->a.title.lowercase()}else it.sortedByDescending{a->a.id.substringAfterLast("_").toLongOrNull()?:0L}}
                         val grouped=visible.groupBy{it.category}
                         LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=10.dp)) {
                             grouped.forEach { (cat,list) ->
@@ -271,7 +271,7 @@ private fun defaultTiers()=listOf(
 )
 private fun writeCategoryColours(map:Map<String,Long>)=JSONObject().apply{map.forEach{(k,v)->put(k,v)}}.toString()
 private fun readCategoryColours(raw:String?):Map<String,Long> =runCatching{val j=JSONObject(raw?: "{}");j.keys().asSequence().associateWith{j.optLong(it,0xFF22C55E)}}.getOrDefault(emptyMap())
-private fun writeAssets(list:List<Asset>)=JSONArray().apply{list.forEach{put(JSONObject().put("id",it.id).put("title",it.title).put("category",it.category).put("description",it.description).put("notes",it.notes).put("image",it.image))}}.toString()
-private fun readAssets(raw:String?): List<Asset> =runCatching{val a=JSONArray(raw?: "[]");(0 until a.length()).map{a.getJSONObject(it).let{j->Asset(j.optString("id"),j.optString("title"),j.optString("category"),j.optString("description"),j.optString("notes"),j.optString("image"))}}}.getOrDefault(emptyList())
+private fun writeAssets(list:List<Asset>)=JSONArray().apply{list.forEach{put(JSONObject().put("id",it.id).put("title",it.title).put("category",it.category).put("description",it.description).put("notes",it.notes).put("image",it.image).put("favorite",it.favorite))}}.toString()
+private fun readAssets(raw:String?): List<Asset> =runCatching{val a=JSONArray(raw?: "[]");(0 until a.length()).map{a.getJSONObject(it).let{j->Asset(j.optString("id"),j.optString("title"),j.optString("category"),j.optString("description"),j.optString("notes"),j.optString("image"),j.optBoolean("favorite",false))}}}.getOrDefault(emptyList())
 private fun writeBoards(list:List<Board>)=JSONArray().apply{list.forEach{b->val ts=JSONArray().apply{b.tiers.forEach{t->put(JSONObject().put("id",t.id).put("name",t.name).put("colour",t.colour).put("ids",JSONArray(t.ids)))}};put(JSONObject().put("id",b.id).put("title",b.title).put("category",b.category).put("tiers",ts))}}.toString()
 private fun readBoards(raw:String?): List<Board> =runCatching{val a=JSONArray(raw?: "[]");(0 until a.length()).map{a.getJSONObject(it).let{b->val ts=b.optJSONArray("tiers")?:JSONArray();val tiers=(0 until ts.length()).map{ts.getJSONObject(it).let{t->val ids=t.optJSONArray("ids")?:JSONArray();Tier(t.optString("id"),t.optString("name"),t.optLong("colour"),(0 until ids.length()).map{ids.getString(it)})}};Board(b.optString("id"),b.optString("title"),b.optString("category"),tiers)}}}.getOrDefault(emptyList())
