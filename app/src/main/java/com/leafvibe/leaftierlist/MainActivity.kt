@@ -92,13 +92,18 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     var librarySelectMode by remember { mutableStateOf(false) }
     var selectedAssetIds by remember { mutableStateOf(setOf<String>()) }
     var editingCategory by remember { mutableStateOf("Divers") }
-    var categoryColour by remember { mutableLongStateOf(0xFF22C55E) }
+    var categoryColour by remember { mutableLongStateOf(0xFFFF8A3D) }
     var sortLibraryAZ by remember { mutableStateOf(false) }
     var favoritesOnly by remember { mutableStateOf(false) }
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 420
     val sidePadding = if (compact) 8.dp else 14.dp
-    val categoryPalette=listOf(0xFFE53935L,0xFFF4511EL,0xFFFB8C00L,0xFFFBC02DL,0xFF22C55EL,0xFF16865AL,0xFF2196F3L,0xFF7E57C2L,0xFFEC407AL,0xFF90A4AEL)
-    fun categoryTint(name:String)=Color(categoryColours[name]?:0xFF22C55E)
+    val categoryPalette=listOf(0xFFE53935L,0xFFF4511EL,0xFFFB8C00L,0xFFFBC02DL,0xFF43A047L,0xFF16865AL)
+    fun categoryTint(name:String):Color {
+        val saved=categoryColours[name]
+        val palette=categoryPalette
+        val chosen=if(saved==null||saved==0xFF22C55E) palette[name.hashCode().ushr(1)%palette.size] else saved
+        return Color(chosen)
+    }
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) { image=copyImage(uri.toString()); if(assetName.isBlank()) assetName="Nouvelle image" }
     }
@@ -241,10 +246,10 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                         if(n.isNotBlank()) {
                             val old=categoryRenameFrom
                             if(old==null) {
-                                if((assets.map{it.category}+categoryColours.keys).none{it.equals(n,true)}) saveCategoryColours(categoryColours+(n to 0xFF22C55E))
+                                if((assets.map{it.category}+categoryColours.keys).none{it.equals(n,true)}) saveCategoryColours(categoryColours+(n to categoryPalette[n.hashCode().ushr(1)%categoryPalette.size]))
                             } else if(!n.equals(old,true)) {
                                 save(assets.map{if(it.category==old)it.copy(category=n)else it},boards)
-                                saveCategoryColours((categoryColours-old)+(n to (categoryColours[old]?:0xFF22C55E)))
+                                saveCategoryColours((categoryColours-old)+(n to (categoryColours[old]?:categoryPalette[old.hashCode().ushr(1)%categoryPalette.size])))
                             }
                             categoryName="";categoryRenameFrom=null
                         }
@@ -254,7 +259,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                 (assets.map{it.category}+categoryColours.keys).distinct().sorted().forEach { cat ->
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Text(cat,Modifier.weight(1f))
-                        IconButton(onClick={editingCategory=cat;categoryColour=categoryColours[cat]?:0xFF22C55E;categoryDialog=true}){Icon(Icons.Default.Palette,null,tint=categoryTint(cat))}
+                        IconButton(onClick={editingCategory=cat;categoryColour=categoryColours[cat]?:categoryPalette[cat.hashCode().ushr(1)%categoryPalette.size];categoryDialog=true}){Icon(Icons.Default.Palette,null,tint=categoryTint(cat))}
                         IconButton(onClick={categoryName=cat;categoryRenameFrom=cat}){Icon(Icons.Default.Edit,null)}
                         IconButton(onClick={
                             save(assets.map{if(it.category==cat)it.copy(category="Divers")else it},boards)
