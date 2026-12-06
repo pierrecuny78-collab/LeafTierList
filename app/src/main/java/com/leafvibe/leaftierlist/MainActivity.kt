@@ -85,6 +85,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     var categoryDialog by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf("Divers") }
     var categoryColour by remember { mutableLongStateOf(0xFF22C55E) }
+    var sortLibraryAZ by remember { mutableStateOf(false) }
     val categoryPalette=listOf(0xFFE53935L,0xFFF4511EL,0xFFFB8C00L,0xFFFBC02DL,0xFF22C55EL,0xFF16865AL,0xFF2196F3L,0xFF7E57C2L,0xFFEC407AL,0xFF90A4AEL)
     fun categoryTint(name:String)=Color(categoryColours[name]?:0xFF22C55E)
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -129,7 +130,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=6.dp),verticalAlignment=Alignment.CenterVertically) {
                                     tier.ids.mapNotNull { id->assets.firstOrNull{it.id==id} }.forEach { item ->
                                         Column(Modifier.padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                            if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(60.dp).clip(RoundedCornerShape(8.dp)).clickable{openAsset=item.id})
+                                            if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(60.dp).border(3.dp,categoryTint(item.category),RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).clickable{openAsset=item.id})
                                             else Box(Modifier.size(60.dp).background(LeafColour.SurfaceAlt,RoundedCornerShape(8.dp)).clickable{openAsset=item.id},contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
                                             Text(item.title,fontSize=9.sp,maxLines=1)
                                             Row {
@@ -168,10 +169,11 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                     }
                     1 -> {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)){Text("LEAFLIBRARY",color=LeafColour.Accent,fontWeight=FontWeight.Bold);Text("Images réutilisables",color=LeafColour.Muted,fontSize=11.sp)}
+                            Column(Modifier.weight(1f)){Text("LEAFLIBRARY",color=LeafColour.Accent,fontWeight=FontWeight.Bold);Text(if(sortLibraryAZ)"Tri : A → Z" else "Tri : plus récentes",color=LeafColour.Muted,fontSize=11.sp)}
+                            IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=LeafColour.Accent)}
                             FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text(if(page==1)"Importer" else "Nouvelle note")}
                         }
-                        val visible=assets.filter{it.title.contains(query,true)||it.category.contains(query,true)||it.description.contains(query,true)||it.notes.contains(query,true)}
+                        val visible=assets.filter{it.title.contains(query,true)||it.category.contains(query,true)||it.description.contains(query,true)||it.notes.contains(query,true)}.let{if(sortLibraryAZ)it.sortedBy{a->a.title.lowercase()}else it.sortedByDescending{a->a.id.substringAfterLast("_").toLongOrNull()?:0L}}
                         val grouped=visible.groupBy{it.category}
                         LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=10.dp)) {
                             grouped.forEach { (cat,list) ->
