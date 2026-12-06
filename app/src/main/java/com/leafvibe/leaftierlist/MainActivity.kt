@@ -137,8 +137,10 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                         items(board.tiers.size) { index ->
                             val tier=board.tiers[index]
                             Row(Modifier.fillMaxWidth().heightIn(min=if(compact) 78.dp else 94.dp).background(Color(tier.colour).copy(alpha=0.16f),RoundedCornerShape(12.dp)).border(1.dp,Color(tier.colour).copy(alpha=0.75f),RoundedCornerShape(12.dp)).padding(6.dp)) {
-                                Column(Modifier.width(if(compact) 54.dp else 70.dp).fillMaxHeight().background(Color(tier.colour),RoundedCornerShape(8.dp)).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) { Text(tier.name,color=Color.White,fontWeight=FontWeight.Bold,fontSize=if(compact)8.sp else 10.sp,maxLines=2) }
-                                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=6.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Column(Modifier.width(if(compact) 68.dp else 86.dp).fillMaxHeight().padding(horizontal=4.dp),horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.Center) {
+                                    Text(tier.name,color=Color(tier.colour),fontWeight=FontWeight.Bold,fontSize=if(compact)9.sp else 11.sp,maxLines=2)
+                                }
+                                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=4.dp),verticalAlignment=Alignment.CenterVertically) {
                                     tier.ids.mapNotNull { id->assets.firstOrNull{it.id==id} }.forEach { item ->
                                         Column(Modifier.padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                                             if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(if(compact) 48.dp else 60.dp).border(2.dp,categoryTint(item.category),RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).clickable{openAsset=item.id})
@@ -184,12 +186,16 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                         }
                     }
                     1 -> {
-                        Row(verticalAlignment=Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)){Text("LEAFLIBRARY",color=LeafColour.Accent,fontWeight=FontWeight.Bold);Text(if(sortLibraryAZ)"Tri : A → Z" else "Tri : plus récentes",color=LeafColour.Muted,fontSize=11.sp)}
-                            IconButton(onClick={categoryManager=true}){Icon(Icons.Default.Folder,null,tint=LeafColour.Accent)}
-                            IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=LeafColour.Accent)}
-                            IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)Color(0xFFFFC107)else LeafColour.Accent)}
-                            FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text(if(page==1)"Importer" else "Nouvelle note")}
+                        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                            Text("LeafLibrary",color=LeafColour.Accent,fontWeight=FontWeight.Bold,fontSize=18.sp,maxLines=1,softWrap=false)
+                            Text(if(sortLibraryAZ)"Tri : A → Z" else "Tri : plus récentes",color=LeafColour.Muted,fontSize=11.sp,maxLines=1,softWrap=false)
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+                                IconButton(onClick={categoryManager=true}){Icon(Icons.Default.Folder,null,tint=LeafColour.Accent)}
+                                IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=LeafColour.Accent)}
+                                IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)Color(0xFFFFC107)else LeafColour.Accent)}
+                                Spacer(Modifier.weight(1f))
+                                FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text("Importer",maxLines=1,softWrap=false)}
+                            }
                         }
                         val libraryCategories=listOf("Tout")+assets.map{it.category}.distinct().sorted()
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
