@@ -225,7 +225,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
         },confirmButton={TextButton(onClick={
             if(assetName.isNotBlank()){
                 val id=assetEdit?:("asset_"+System.currentTimeMillis())
-                val item=Asset(id,assetName.trim(),assetCategory.trim().ifBlank{"Divers"},description.trim(),notes.trim(),image)
+                val previous=assets.firstOrNull{it.id==id}; val item=Asset(id,assetName.trim(),assetCategory.trim().ifBlank{"Divers"},description.trim(),notes.trim(),image,previous?.favorite?:false)
                 save(if(assetEdit==null)assets+item else assets.map{if(it.id==id)item else it},boards)
             };assetDialog=false
         }){Text("Enregistrer")}},dismissButton={TextButton(onClick={assetDialog=false}){Text("Annuler")}})
