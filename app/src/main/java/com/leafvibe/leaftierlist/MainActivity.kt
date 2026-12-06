@@ -148,11 +148,9 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                     LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),contentPadding=PaddingValues(vertical=10.dp)) {
                         items(board.tiers.size) { index ->
                             val tier=board.tiers[index]
-                            Row(Modifier.fillMaxWidth().heightIn(min=if(compact) 78.dp else 94.dp).background(Color(tier.colour).copy(alpha=0.27f),RoundedCornerShape(12.dp)).border(1.5.dp,Color(tier.colour),RoundedCornerShape(12.dp)).padding(6.dp)) {
-                                Column(Modifier.width(if(compact) 68.dp else 86.dp).fillMaxHeight().padding(horizontal=4.dp),horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.Center) {
-                                    Box(Modifier.fillMaxWidth().height(if(compact)30.dp else 38.dp).clip(RoundedCornerShape(7.dp)).background(Color(tier.colour)).border(1.dp,Color.White.copy(alpha=0.55f),RoundedCornerShape(7.dp)).clickable{editingTierBoard=board.id;editingTierId=tier.id;tierColour=tier.colour})
-                                }
-                                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=4.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().heightIn(min=if(compact) 78.dp else 94.dp).background(Color(tier.colour).copy(alpha=0.18f),RoundedCornerShape(10.dp)).border(1.dp,Color(tier.colour).copy(alpha=0.9f),RoundedCornerShape(10.dp)).padding(6.dp)) {
+                                Box(Modifier.width(7.dp).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(Color(tier.colour)).clickable{editingTierBoard=board.id;editingTierId=tier.id;tierColour=tier.colour})
+                                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=6.dp),verticalAlignment=Alignment.CenterVertically) {
                                     tier.ids.mapNotNull { id->assets.firstOrNull{it.id==id} }.forEach { item ->
                                         Column(Modifier.padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                                             if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(if(compact) 48.dp else 60.dp).border(2.dp,categoryTint(item.category),RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).clickable{openAsset=item.id})
