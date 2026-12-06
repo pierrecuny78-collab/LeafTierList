@@ -85,7 +85,8 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     var categoryDialog by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf("Divers") }
     var categoryColour by remember { mutableLongStateOf(0xFF22C55E) }
-    var sortLibraryAZ by remember { mutableStateOf(false) }\n    var favoritesOnly by remember { mutableStateOf(false) }
+    var sortLibraryAZ by remember { mutableStateOf(false) }
+    var favoritesOnly by remember { mutableStateOf(false) }
     val categoryPalette=listOf(0xFFE53935L,0xFFF4511EL,0xFFFB8C00L,0xFFFBC02DL,0xFF22C55EL,0xFF16865AL,0xFF2196F3L,0xFF7E57C2L,0xFFEC407AL,0xFF90A4AEL)
     fun categoryTint(name:String)=Color(categoryColours[name]?:0xFF22C55E)
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
