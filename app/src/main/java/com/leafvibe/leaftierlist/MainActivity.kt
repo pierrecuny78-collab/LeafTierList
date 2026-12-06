@@ -33,7 +33,6 @@ import coil.compose.AsyncImage
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import kotlinx.coroutines.delay
 
 private data class Tier(val id:String,val name:String,val colour:Long,val ids:List<String> = emptyList())
 private data class Board(val id:String,val title:String,val category:String,val tiers:List<Tier>)
@@ -67,18 +66,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<String,Long>,save:(List<Asset>,List<Board>)->Unit,saveCategoryColours:(Map<String,Long>)->Unit,copyImage:(String)->String) {
     var page by remember { mutableIntStateOf(0) }
-    var colourCycle by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(10_000)
-            colourCycle = (colourCycle + 1) % 4
-        }
-    }
-    val cyclePalette = listOf(Color(0xFFE53935), Color(0xFFFB8C00), Color(0xFFFBC02D), Color(0xFF43A047))
-    val cycleAccent = cyclePalette[colourCycle]
-    val cycleBackground = listOf(Color(0xFF281719),Color(0xFF2B2016),Color(0xFF292516),Color(0xFF17271D))[colourCycle]
-    val cycleSurface = listOf(Color(0xFF3B2023),Color(0xFF44301F),Color(0xFF41391F),Color(0xFF203829))[colourCycle]
-    val cycleSurfaceAlt = listOf(Color(0xFF51282B),Color(0xFF5A3B24),Color(0xFF554B26),Color(0xFF294A35))[colourCycle]
+    val cycleAccent = LeafColour.Accent
+    val cycleBackground = LeafColour.Background
+    val cycleSurface = LeafColour.Surface
+    val cycleSurfaceAlt = LeafColour.SurfaceAlt
     var openBoard by remember { mutableStateOf<String?>(null) }
     var openAsset by remember { mutableStateOf<String?>(null) }
     var boardDialog by remember { mutableStateOf(false) }
@@ -110,7 +101,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     var favoritesOnly by remember { mutableStateOf(false) }
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 420
     val sidePadding = if (compact) 8.dp else 14.dp
-    val categoryPalette=listOf(0xFFE53935L,0xFFF4511EL,0xFFFB8C00L,0xFFFBC02DL,0xFF43A047L,0xFF16865AL)
+    val categoryPalette=LeafColour.CategoryColours
     fun categoryTint(name:String):Color {
         val saved=categoryColours[name]
         val palette=categoryPalette
@@ -123,7 +114,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     val board=boards.firstOrNull { it.id==openBoard }
     val asset=assets.firstOrNull { it.id==openAsset }
 
-    MaterialTheme(colorScheme=darkColorScheme(primary=cycleAccent,background=cycleBackground,surface=cycleSurface)) {
+    MaterialTheme(colorScheme=lightColorScheme(primary=cycleAccent,background=cycleBackground,surface=cycleSurface,onBackground=LeafColour.Text,onSurface=LeafColour.Text)) {
         Scaffold(containerColor=cycleBackground,topBar={
             Column(Modifier.fillMaxWidth().padding(if(compact) 9.dp else 16.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
@@ -170,7 +161,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                                                 IconButton(onClick={
                                                     val cleaned=board.tiers.mapIndexed{i,t->if(i==index)t.copy(ids=t.ids.filterNot{it==item.id})else t}
                                                     save(assets,boards.map{if(it.id==board.id)it.copy(tiers=cleaned)else it})
-                                                },modifier=Modifier.size(26.dp)){Icon(Icons.Default.Close,null,tint=Color(0xFFE53935))}
+                                                },modifier=Modifier.size(26.dp)){Icon(Icons.Default.Close,null,tint=LeafColour.Brown)}
                                             }
                                         }
                                     }
@@ -214,7 +205,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
                                 IconButton(onClick={categoryManager=true}){Icon(Icons.Default.Folder,null,tint=cycleAccent)}
                                 IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=cycleAccent)}
-                                IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)Color(0xFFFFC107)else cycleAccent)}
+                                IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)LeafColour.Greenelse cycleAccent)}
                                 Spacer(Modifier.weight(1f))
                                 FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text("Importer",maxLines=1,softWrap=false)}
                             }
@@ -365,8 +356,8 @@ private fun moveAsset(board:Board,id:String,from:Int,to:Int,assets:List<Asset>,b
 }
 @Composable private fun Empty(label:String){Box(Modifier.fillMaxWidth().padding(25.dp),contentAlignment=Alignment.Center){Text(label,color=LeafColour.Muted)}}
 private fun defaultTiers()=listOf(
-    Tier("t1","Rouge",0xFFE53935),Tier("t2","Rouge-orangé",0xFFF4511E),Tier("t3","Orange",0xFFFB8C00),
-    Tier("t4","Jaune",0xFFFBC02D),Tier("t5","Vert clair",0xFF9CCC65),Tier("t6","Vert",0xFF43A047),Tier("t7","Vert foncé",0xFF16865A)
+    Tier("t1","Rouge",0xFF6B4A35),Tier("t2","Rouge-orangé",0xFF8A6248),Tier("t3","Orange",0xFFB58A62),
+    Tier("t4","Jaune",0xFFE0CDAE),Tier("t5","Vert clair",0xFF9ABBA5),Tier("t6","Vert",0xFF3D8A6B),Tier("t7","Vert foncé",0xFF206B4D)
 )
 private fun writeCategoryColours(map:Map<String,Long>)=JSONObject().apply{map.forEach{(k,v)->put(k,v)}}.toString()
 private fun readCategoryColours(raw:String?):Map<String,Long> =runCatching{val j=JSONObject(raw?: "{}");j.keys().asSequence().associateWith{j.optLong(it,0xFF22C55E)}}.getOrDefault(emptyMap())
