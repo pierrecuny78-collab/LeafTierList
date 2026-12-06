@@ -160,6 +160,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                                     Row(Modifier.fillMaxWidth().background(LeafColour.Surface,RoundedCornerShape(14.dp)).clickable{openBoard=b.id}.padding(13.dp),verticalAlignment=Alignment.CenterVertically) {
                                         Icon(Icons.Default.ViewKanban,null,tint=LeafColour.Accent)
                                         Column(Modifier.weight(1f).padding(horizontal=10.dp)){Text(b.title,fontWeight=FontWeight.Bold);Text(b.tiers.sumOf{it.ids.size}.toString()+" image(s)",color=LeafColour.Muted,fontSize=11.sp)}
+                                        IconButton(onClick={save(assets,boards+b.copy(id="board_"+System.currentTimeMillis(),title=b.title+" (copie)"))}){Icon(Icons.Default.ContentCopy,null,tint=LeafColour.Accent)}
                                         IconButton(onClick={boardEdit=b.id;boardName=b.title;boardCategory=b.category;boardDialog=true}){Icon(Icons.Default.Edit,null)}
                                         IconButton(onClick={save(assets,boards.filterNot{it.id==b.id})}){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red)}
                                     }
@@ -184,6 +185,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                                     Row(Modifier.fillMaxWidth().background(LeafColour.Surface,RoundedCornerShape(13.dp)).clickable{openAsset=item.id}.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
                                         if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(66.dp).border(3.dp,categoryTint(item.category),RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp))) else Box(Modifier.size(66.dp).border(3.dp,categoryTint(item.category),RoundedCornerShape(9.dp)).background(LeafColour.SurfaceAlt,RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
                                         Column(Modifier.weight(1f).padding(horizontal=9.dp)){Text(item.title,fontWeight=FontWeight.SemiBold);Text(item.description.ifBlank{item.notes.ifBlank{"Aucune description"}},color=LeafColour.Muted,fontSize=11.sp,maxLines=2)}
+                                        IconButton(onClick={save(assets.map{if(it.id==item.id)it.copy(favorite=!it.favorite)else it},boards)}){Icon(if(item.favorite)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(item.favorite)Color(0xFFFFC107)else LeafColour.Muted)}
                                         IconButton(onClick={save(assets.filterNot{it.id==item.id},boards.map{b->b.copy(tiers=b.tiers.map{t->t.copy(ids=t.ids-item.id)})})}){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red)}
                                     }
                                 }
