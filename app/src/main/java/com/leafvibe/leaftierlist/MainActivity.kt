@@ -99,7 +99,6 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List
             NavigationBar(containerColor=LeafColour.Surface) {
                 NavigationBarItem(page==0,{page=0;openBoard=null},icon={Icon(Icons.Default.Dashboard,null)},label={Text("Tableaux")})
                 NavigationBarItem(page==1,{page=1;openBoard=null},icon={Icon(Icons.Default.Collections,null)},label={Text("LeafLibrary")})
-                NavigationBarItem(page==2,{page=2;openBoard=null},icon={Icon(Icons.Default.StickyNote2,null)},label={Text("LeafNotes")})
             }
         }) { pad ->
             Column(Modifier.fillMaxSize().padding(pad).padding(horizontal=14.dp)) {
@@ -156,12 +155,12 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List
                             if(grouped.isEmpty()) item { Empty("Aucun tableau. Crée ton premier classement.") }
                         }
                     }
-                    1,2 -> {
+                    1 -> {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)){Text(if(page==1)"LEAFLIBRARY" else "LEAFNOTES",color=LeafColour.Accent,fontWeight=FontWeight.Bold);Text(if(page==1)"Images réutilisables" else "Fiches et notes personnelles",color=LeafColour.Muted,fontSize=11.sp)}
-                            FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory=if(page==1)"Divers" else "Notes";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text(if(page==1)"Importer" else "Nouvelle note")}
+                            Column(Modifier.weight(1f)){Text("LEAFLIBRARY",color=LeafColour.Accent,fontWeight=FontWeight.Bold);Text("Images réutilisables",color=LeafColour.Muted,fontSize=11.sp)}
+                            FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text(if(page==1)"Importer" else "Nouvelle note")}
                         }
-                        val visible=assets.filter{it.title.contains(query,true)||it.category.contains(query,true)||it.description.contains(query,true)||it.notes.contains(query,true)}.filter{page==1||it.notes.isNotBlank()||it.description.isNotBlank()}
+                        val visible=assets.filter{it.title.contains(query,true)||it.category.contains(query,true)||it.description.contains(query,true)||it.notes.contains(query,true)}
                         val grouped=visible.groupBy{it.category}
                         LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=10.dp)) {
                             grouped.forEach { (cat,list) ->
@@ -195,7 +194,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,save:(List<Asset>,List
             };boardDialog=false
         }){Text("Enregistrer")}},dismissButton={TextButton(onClick={boardDialog=false}){Text("Annuler")}})
 
-        if(assetDialog) AlertDialog(onDismissRequest={assetDialog=false},title={Text("Fiche LeafLibrary / LeafNotes")},text={
+        if(assetDialog) AlertDialog(onDismissRequest={assetDialog=false},title={Text("Fiche image")},text={
             Column(Modifier.heightIn(max=480.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
                 if(image.isNotBlank()) AsyncImage(image,null,Modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(10.dp)))
                 OutlinedButton(onClick={picker.launch("image/*")},Modifier.fillMaxWidth()){Icon(Icons.Default.AddPhotoAlternate,null);Text("Choisir une image")}
