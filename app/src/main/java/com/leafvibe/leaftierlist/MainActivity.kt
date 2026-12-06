@@ -150,7 +150,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                             val tier=board.tiers[index]
                             Row(Modifier.fillMaxWidth().heightIn(min=if(compact) 78.dp else 94.dp).background(Color(tier.colour).copy(alpha=0.27f),RoundedCornerShape(12.dp)).border(1.5.dp,Color(tier.colour),RoundedCornerShape(12.dp)).padding(6.dp)) {
                                 Column(Modifier.width(if(compact) 68.dp else 86.dp).fillMaxHeight().padding(horizontal=4.dp),horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.Center) {
-                                    Text(tier.name,color=Color.White,fontWeight=FontWeight.Bold,fontSize=if(compact)9.sp else 11.sp,maxLines=2,modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(Color(tier.colour)).clickable{editingTierBoard=board.id;editingTierId=tier.id;tierColour=tier.colour}.padding(horizontal=5.dp,vertical=6.dp))
+                                    Box(Modifier.fillMaxWidth().height(if(compact)30.dp else 38.dp).clip(RoundedCornerShape(7.dp)).background(Color(tier.colour)).border(1.dp,Color.White.copy(alpha=0.55f),RoundedCornerShape(7.dp)).clickable{editingTierBoard=board.id;editingTierId=tier.id;tierColour=tier.colour})
                                 }
                                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=4.dp),verticalAlignment=Alignment.CenterVertically) {
                                     tier.ids.mapNotNull { id->assets.firstOrNull{it.id==id} }.forEach { item ->
@@ -353,7 +353,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
             AlertDialog(onDismissRequest={addAsset=null},title={Text("Ajouter au tableau")},text={
                 Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
                     boards.forEach{b->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(targetBoard==b.id,{targetBoard=b.id;targetTier=0});Text(b.title)}}
-                    chosen?.tiers?.forEachIndexed{i,t->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(targetTier==i,{targetTier=i});Box(Modifier.size(20.dp).background(Color(t.colour),RoundedCornerShape(4.dp)));Text(t.name)}}
+                    chosen?.tiers?.forEachIndexed{i,t->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(targetTier==i,{targetTier=i});Box(Modifier.size(width=72.dp,height=24.dp).background(Color(t.colour),RoundedCornerShape(5.dp)).border(1.dp,Color.Black.copy(alpha=0.12f),RoundedCornerShape(5.dp)))}}
                 }
             },confirmButton={TextButton(onClick={
                 if(chosen!=null&&targetTier in chosen.tiers.indices){
@@ -377,8 +377,8 @@ private fun moveAsset(board:Board,id:String,from:Int,to:Int,assets:List<Asset>,b
 }
 @Composable private fun Empty(label:String){Box(Modifier.fillMaxWidth().padding(25.dp),contentAlignment=Alignment.Center){Text(label,color=LeafColour.Muted)}}
 private fun defaultTiers()=listOf(
-    Tier("t1","Rouge",0xFFE53935),Tier("t2","Orange",0xFFFB8C00),Tier("t3","Jaune",0xFFFDD835),
-    Tier("t4","Jaune-vert",0xFFAED581),Tier("t5","Vert clair",0xFF66BB6A),Tier("t6","Vert",0xFF43A047),Tier("t7","Vert foncé",0xFF1B5E20)
+    Tier("t1","",0xFFE53935),Tier("t2","",0xFFEF6C00),Tier("t3","",0xFFFFB74D),
+    Tier("t4","",0xFFFDD835),Tier("t5","",0xFF9CCC65),Tier("t6","",0xFF2E7D32)
 )
 private fun writeCategoryColours(map:Map<String,Long>)=JSONObject().apply{map.forEach{(k,v)->put(k,v)}}.toString()
 private fun readCategoryColours(raw:String?):Map<String,Long> =runCatching{val j=JSONObject(raw?: "{}");j.keys().asSequence().associateWith{j.optLong(it,0xFF22C55E)}}.getOrDefault(emptyMap())
