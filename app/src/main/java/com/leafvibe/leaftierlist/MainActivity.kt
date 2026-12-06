@@ -33,6 +33,7 @@ import coil.compose.AsyncImage
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import kotlinx.coroutines.delay
 
 private data class Tier(val id:String,val name:String,val colour:Long,val ids:List<String> = emptyList())
 private data class Board(val id:String,val title:String,val category:String,val tiers:List<Tier>)
@@ -66,6 +67,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<String,Long>,save:(List<Asset>,List<Board>)->Unit,saveCategoryColours:(Map<String,Long>)->Unit,copyImage:(String)->String) {
     var page by remember { mutableIntStateOf(0) }
+    var colourCycle by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(10_000)
+            colourCycle = (colourCycle + 1) % 4
+        }
+    }
+    val cyclePalette = listOf(Color(0xFFE53935), Color(0xFFFB8C00), Color(0xFFFBC02D), Color(0xFF43A047))
+    val cycleAccent = cyclePalette[colourCycle]
+    val cycleBackground = listOf(Color(0xFF281719),Color(0xFF2B2016),Color(0xFF292516),Color(0xFF17271D))[colourCycle]
+    val cycleSurface = listOf(Color(0xFF3B2023),Color(0xFF44301F),Color(0xFF41391F),Color(0xFF203829))[colourCycle]
+    val cycleSurfaceAlt = listOf(Color(0xFF51282B),Color(0xFF5A3B24),Color(0xFF554B26),Color(0xFF294A35))[colourCycle]
     var openBoard by remember { mutableStateOf<String?>(null) }
     var openAsset by remember { mutableStateOf<String?>(null) }
     var boardDialog by remember { mutableStateOf(false) }
@@ -110,21 +123,21 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     val board=boards.firstOrNull { it.id==openBoard }
     val asset=assets.firstOrNull { it.id==openAsset }
 
-    MaterialTheme(colorScheme=darkColorScheme(primary=LeafColour.Accent,background=LeafColour.Background,surface=LeafColour.Surface)) {
-        Scaffold(containerColor=LeafColour.Background,topBar={
+    MaterialTheme(colorScheme=darkColorScheme(primary=cycleAccent,background=cycleBackground,surface=cycleSurface)) {
+        Scaffold(containerColor=cycleBackground,topBar={
             Column(Modifier.fillMaxWidth().padding(if(compact) 9.dp else 16.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("LeafTierList",fontSize=if(compact) 21.sp else 25.sp,fontWeight=FontWeight.Bold)
-                        Text("Classe • Compare • Conserve",color=LeafColour.Accent,fontSize=12.sp)
+                        Text("Classe • Compare • Conserve",color=cycleAccent,fontSize=12.sp)
                     }
-                    Icon(Icons.Default.FilterList,null,tint=LeafColour.Accent)
+                    Icon(Icons.Default.FilterList,null,tint=cycleAccent)
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Rechercher…")},leadingIcon={Icon(Icons.Default.Search,null)})
             }
         },bottomBar={
-            NavigationBar(containerColor=LeafColour.Surface) {
+            NavigationBar(containerColor=cycleSurface) {
                 NavigationBarItem(page==0,{page=0;openBoard=null},icon={Icon(Icons.Default.Dashboard,null)},label={Text("Tableaux")})
                 NavigationBarItem(page==1,{page=1;openBoard=null},icon={Icon(Icons.Default.Collections,null)},label={Text("LeafLibrary")})
             }
@@ -137,7 +150,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                         IconButton(onClick={boardEdit=board.id;boardName=board.title;boardCategory=board.category;boardDialog=true}) { Icon(Icons.Default.Edit,null) }
                         IconButton(onClick={save(assets,boards.filterNot{it.id==board.id});openBoard=null}) { Icon(Icons.Default.Delete,null,tint=Color.Red) }
                     }
-                    Text("CLASSEMENT PAR COULEUR",color=LeafColour.Accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                    Text("CLASSEMENT PAR COULEUR",color=cycleAccent,fontWeight=FontWeight.Bold,fontSize=11.sp)
                     LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),contentPadding=PaddingValues(vertical=10.dp)) {
                         items(board.tiers.size) { index ->
                             val tier=board.tiers[index]
@@ -149,11 +162,15 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                                     tier.ids.mapNotNull { id->assets.firstOrNull{it.id==id} }.forEach { item ->
                                         Column(Modifier.padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                                             if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(if(compact) 48.dp else 60.dp).border(2.dp,categoryTint(item.category),RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).clickable{openAsset=item.id})
-                                            else Box(Modifier.size(if(compact) 48.dp else 60.dp).background(LeafColour.SurfaceAlt,RoundedCornerShape(8.dp)).clickable{openAsset=item.id},contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
+                                            else Box(Modifier.size(if(compact) 48.dp else 60.dp).background(cycleSurfaceAlt,RoundedCornerShape(8.dp)).clickable{openAsset=item.id},contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
                                             Text(item.title,fontSize=9.sp,maxLines=1)
-                                            Row {
+                                            Row(verticalAlignment=Alignment.CenterVertically) {
                                                 if(index>0) IconButton(onClick={moveAsset(board,item.id,index,index-1,assets,boards,save)},modifier=Modifier.size(26.dp)){Icon(Icons.Default.KeyboardArrowUp,null)}
                                                 if(index<board.tiers.lastIndex) IconButton(onClick={moveAsset(board,item.id,index,index+1,assets,boards,save)},modifier=Modifier.size(26.dp)){Icon(Icons.Default.KeyboardArrowDown,null)}
+                                                IconButton(onClick={
+                                                    val cleaned=board.tiers.mapIndexed{i,t->if(i==index)t.copy(ids=t.ids.filterNot{it==item.id})else t}
+                                                    save(assets,boards.map{if(it.id==board.id)it.copy(tiers=cleaned)else it})
+                                                },modifier=Modifier.size(26.dp)){Icon(Icons.Default.Close,null,tint=Color(0xFFE53935))}
                                             }
                                         }
                                     }
@@ -166,7 +183,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                 } else when(page) {
                     0 -> {
                         Row(verticalAlignment=Alignment.CenterVertically) {
-                            Text("MES TABLEAUX",color=LeafColour.Accent,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            Text("MES TABLEAUX",color=cycleAccent,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
                             FilledTonalButton(onClick={boardEdit=null;boardName="";boardCategory="Mes classements";boardDialog=true}){Icon(Icons.Default.Add,null);Text("Créer")}
                         }
                         val boardCategories=listOf("Tout")+boards.map{it.category}.distinct().sorted()
@@ -178,10 +195,10 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                             grouped.forEach { (category,list) ->
                                 item { Text(category,color=LeafColour.Muted,fontWeight=FontWeight.SemiBold) }
                                 items(list,key={it.id}) { b ->
-                                    Row(Modifier.fillMaxWidth().background(LeafColour.Surface,RoundedCornerShape(14.dp)).clickable{openBoard=b.id}.padding(13.dp),verticalAlignment=Alignment.CenterVertically) {
-                                        Icon(Icons.Default.ViewKanban,null,tint=LeafColour.Accent)
+                                    Row(Modifier.fillMaxWidth().background(cycleSurface,RoundedCornerShape(14.dp)).clickable{openBoard=b.id}.padding(13.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        Icon(Icons.Default.ViewKanban,null,tint=cycleAccent)
                                         Column(Modifier.weight(1f).padding(horizontal=10.dp)){Text(b.title,fontWeight=FontWeight.Bold);Text(b.tiers.sumOf{it.ids.size}.toString()+" image(s)",color=LeafColour.Muted,fontSize=11.sp)}
-                                        IconButton(onClick={save(assets,boards+b.copy(id="board_"+System.currentTimeMillis(),title=b.title+" (copie)"))}){Icon(Icons.Default.ContentCopy,null,tint=LeafColour.Accent)}
+                                        IconButton(onClick={save(assets,boards+b.copy(id="board_"+System.currentTimeMillis(),title=b.title+" (copie)"))}){Icon(Icons.Default.ContentCopy,null,tint=cycleAccent)}
                                         IconButton(onClick={boardEdit=b.id;boardName=b.title;boardCategory=b.category;boardDialog=true}){Icon(Icons.Default.Edit,null)}
                                         IconButton(onClick={save(assets,boards.filterNot{it.id==b.id})}){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red)}
                                     }
@@ -192,12 +209,12 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                     }
                     1 -> {
                         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                            Text("LeafLibrary",color=LeafColour.Accent,fontWeight=FontWeight.Bold,fontSize=18.sp,maxLines=1,softWrap=false)
+                            Text("LeafLibrary",color=cycleAccent,fontWeight=FontWeight.Bold,fontSize=18.sp,maxLines=1,softWrap=false)
                             Text(if(sortLibraryAZ)"Tri : A → Z" else "Tri : plus récentes",color=LeafColour.Muted,fontSize=11.sp,maxLines=1,softWrap=false)
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-                                IconButton(onClick={categoryManager=true}){Icon(Icons.Default.Folder,null,tint=LeafColour.Accent)}
-                                IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=LeafColour.Accent)}
-                                IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)Color(0xFFFFC107)else LeafColour.Accent)}
+                                IconButton(onClick={categoryManager=true}){Icon(Icons.Default.Folder,null,tint=cycleAccent)}
+                                IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=cycleAccent)}
+                                IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)Color(0xFFFFC107)else cycleAccent)}
                                 Spacer(Modifier.weight(1f))
                                 FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text("Importer",maxLines=1,softWrap=false)}
                             }
@@ -217,11 +234,11 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                             items(rows.size) { rowIndex ->
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                     rows[rowIndex].forEach { item ->
-                                        Column(Modifier.width(72.dp).background(if(item.id in selectedAssetIds)LeafColour.SurfaceAlt else LeafColour.Surface,RoundedCornerShape(9.dp)).border(if(item.id in selectedAssetIds)2.dp else 1.dp,if(item.id in selectedAssetIds)LeafColour.Accent else categoryTint(item.category),RoundedCornerShape(9.dp)).clickable {
+                                        Column(Modifier.width(72.dp).background(if(item.id in selectedAssetIds)cycleSurfaceAlt else cycleSurface,RoundedCornerShape(9.dp)).border(if(item.id in selectedAssetIds)2.dp else 1.dp,if(item.id in selectedAssetIds)cycleAccent else categoryTint(item.category),RoundedCornerShape(9.dp)).clickable {
                                             if(librarySelectMode) selectedAssetIds=if(item.id in selectedAssetIds)selectedAssetIds-item.id else selectedAssetIds+item.id else openAsset=item.id
                                         }.padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                                             Box(Modifier.size(62.dp)) {
-                                                if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))) else Box(Modifier.fillMaxSize().background(LeafColour.SurfaceAlt,RoundedCornerShape(6.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
+                                                if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))) else Box(Modifier.fillMaxSize().background(cycleSurfaceAlt,RoundedCornerShape(6.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
                                                 if(item.favorite) Icon(Icons.Default.Star,null,Modifier.align(Alignment.TopEnd).padding(2.dp),tint=Color(0xFFFFC107))
                                             }
                                             Text(item.title,fontWeight=FontWeight.SemiBold,fontSize=9.sp,maxLines=1)
@@ -306,7 +323,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
         if(asset!=null) AlertDialog(onDismissRequest={openAsset=null},title={Text(asset.title)},text={
             Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
                 if(asset.image.isNotBlank()) AsyncImage(asset.image,null,Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(10.dp)))
-                Text(asset.category,color=LeafColour.Accent)
+                Text(asset.category,color=cycleAccent)
                 Text(asset.description.ifBlank{"Aucune description."})
                 Text("Notes : "+asset.notes.ifBlank{"Aucune note."},color=LeafColour.Muted)
             }
@@ -328,7 +345,12 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                 }
             },confirmButton={TextButton(onClick={
                 if(chosen!=null&&targetTier in chosen.tiers.indices){
-                    val tiers=chosen.tiers.mapIndexed{i,t->if(i==targetTier&&addAsset !in t.ids)t.copy(ids=t.ids+addAsset!!)else t}
+                    val selectedId=addAsset!!
+                    // One asset may appear only once in a given board: moving it removes prior placements.
+                    val tiers=chosen.tiers.mapIndexed{i,t->
+                        val without=t.ids.filterNot{it==selectedId}
+                        if(i==targetTier)t.copy(ids=without+selectedId) else t.copy(ids=without)
+                    }
                     save(assets,boards.map{if(it.id==chosen.id)it.copy(tiers=tiers)else it})
                 };addAsset=null
             }){Text("Ajouter")}},dismissButton={TextButton(onClick={addAsset=null}){Text("Annuler")}})
