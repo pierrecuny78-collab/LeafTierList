@@ -96,7 +96,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     var librarySelectMode by remember { mutableStateOf(false) }
     var selectedAssetIds by remember { mutableStateOf(setOf<String>()) }
     var editingCategory by remember { mutableStateOf("Divers") }
-    var categoryColour by remember { mutableLongStateOf(0xFFFF8A3D) }
+    var categoryColour by remember { mutableLongStateOf(0xFF206B4D) }
     var sortLibraryAZ by remember { mutableStateOf(false) }
     var favoritesOnly by remember { mutableStateOf(false) }
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 420
@@ -205,7 +205,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
                                 IconButton(onClick={categoryManager=true}){Icon(Icons.Default.Folder,null,tint=cycleAccent)}
                                 IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=cycleAccent)}
-                                IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)LeafColour.Greenelse cycleAccent)}
+                                IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly) LeafColour.Green else cycleAccent)}
                                 Spacer(Modifier.weight(1f))
                                 FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text("Importer",maxLines=1,softWrap=false)}
                             }
