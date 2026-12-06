@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -83,10 +84,13 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
     var targetBoard by remember { mutableStateOf("") }
     var targetTier by remember { mutableIntStateOf(0) }
     var categoryDialog by remember { mutableStateOf(false) }
+    var categoryManager by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf("Divers") }
     var categoryColour by remember { mutableLongStateOf(0xFF22C55E) }
     var sortLibraryAZ by remember { mutableStateOf(false) }
     var favoritesOnly by remember { mutableStateOf(false) }
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 420
+    val sidePadding = if (compact) 8.dp else 14.dp
     val categoryPalette=listOf(0xFFE53935L,0xFFF4511EL,0xFFFB8C00L,0xFFFBC02DL,0xFF22C55EL,0xFF16865AL,0xFF2196F3L,0xFF7E57C2L,0xFFEC407AL,0xFF90A4AEL)
     fun categoryTint(name:String)=Color(categoryColours[name]?:0xFF22C55E)
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -97,10 +101,10 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
 
     MaterialTheme(colorScheme=darkColorScheme(primary=LeafColour.Accent,background=LeafColour.Background,surface=LeafColour.Surface)) {
         Scaffold(containerColor=LeafColour.Background,topBar={
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(if(compact) 9.dp else 16.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("LeafTierList",fontSize=25.sp,fontWeight=FontWeight.Bold)
+                        Text("LeafTierList",fontSize=if(compact) 21.sp else 25.sp,fontWeight=FontWeight.Bold)
                         Text("Classe • Compare • Conserve",color=LeafColour.Accent,fontSize=12.sp)
                     }
                     Icon(Icons.Default.FilterList,null,tint=LeafColour.Accent)
@@ -114,7 +118,7 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                 NavigationBarItem(page==1,{page=1;openBoard=null},icon={Icon(Icons.Default.Collections,null)},label={Text("LeafLibrary")})
             }
         }) { pad ->
-            Column(Modifier.fillMaxSize().padding(pad).padding(horizontal=14.dp)) {
+            Column(Modifier.fillMaxSize().padding(pad).padding(horizontal=sidePadding)) {
                 if(board!=null) {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         IconButton(onClick={openBoard=null}) { Icon(Icons.Default.ArrowBack,null) }
@@ -126,13 +130,13 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                     LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp),contentPadding=PaddingValues(vertical=10.dp)) {
                         items(board.tiers.size) { index ->
                             val tier=board.tiers[index]
-                            Row(Modifier.fillMaxWidth().heightIn(min=94.dp).background(LeafColour.Surface,RoundedCornerShape(12.dp)).padding(6.dp)) {
-                                Box(Modifier.width(48.dp).fillMaxHeight().background(Color(tier.colour),RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center) { }
+                            Row(Modifier.fillMaxWidth().heightIn(min=if(compact) 78.dp else 94.dp).background(LeafColour.Surface,RoundedCornerShape(12.dp)).padding(6.dp)) {
+                                Box(Modifier.width(if(compact) 34.dp else 48.dp).fillMaxHeight().background(Color(tier.colour),RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center) { }
                                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start=6.dp),verticalAlignment=Alignment.CenterVertically) {
                                     tier.ids.mapNotNull { id->assets.firstOrNull{it.id==id} }.forEach { item ->
                                         Column(Modifier.padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                            if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(60.dp).border(3.dp,categoryTint(item.category),RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).clickable{openAsset=item.id})
-                                            else Box(Modifier.size(60.dp).background(LeafColour.SurfaceAlt,RoundedCornerShape(8.dp)).clickable{openAsset=item.id},contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
+                                            if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(if(compact) 48.dp else 60.dp).border(2.dp,categoryTint(item.category),RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).clickable{openAsset=item.id})
+                                            else Box(Modifier.size(if(compact) 48.dp else 60.dp).background(LeafColour.SurfaceAlt,RoundedCornerShape(8.dp)).clickable{openAsset=item.id},contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
                                             Text(item.title,fontSize=9.sp,maxLines=1)
                                             Row {
                                                 if(index>0) IconButton(onClick={moveAsset(board,item.id,index,index-1,assets,boards,save)},modifier=Modifier.size(26.dp)){Icon(Icons.Default.KeyboardArrowUp,null)}
@@ -172,25 +176,28 @@ private fun LeafApp(assets:List<Asset>,boards:List<Board>,categoryColours:Map<St
                     1 -> {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)){Text("LEAFLIBRARY",color=LeafColour.Accent,fontWeight=FontWeight.Bold);Text(if(sortLibraryAZ)"Tri : A → Z" else "Tri : plus récentes",color=LeafColour.Muted,fontSize=11.sp)}
+                            IconButton(onClick={categoryManager=true}){Icon(Icons.Default.Folder,null,tint=LeafColour.Accent)}
                             IconButton(onClick={sortLibraryAZ=!sortLibraryAZ}){Icon(Icons.Default.SortByAlpha,null,tint=LeafColour.Accent)}
                             IconButton(onClick={favoritesOnly=!favoritesOnly}){Icon(if(favoritesOnly)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(favoritesOnly)Color(0xFFFFC107)else LeafColour.Accent)}
                             FilledTonalButton(onClick={assetEdit=null;assetName="";assetCategory="Divers";description="";notes="";image="";assetDialog=true}){Icon(Icons.Default.Add,null);Text(if(page==1)"Importer" else "Nouvelle note")}
                         }
                         val visible=assets.filter{(!favoritesOnly||it.favorite)&&(it.title.contains(query,true)||it.category.contains(query,true)||it.description.contains(query,true)||it.notes.contains(query,true))}.let{if(sortLibraryAZ)it.sortedBy{a->a.title.lowercase()}else it.sortedByDescending{a->a.id.substringAfterLast("_").toLongOrNull()?:0L}}
-                        val grouped=visible.groupBy{it.category}
-                        LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(vertical=10.dp)) {
-                            grouped.forEach { (cat,list) ->
-                                item { Row(verticalAlignment=Alignment.CenterVertically) { Text(cat,color=LeafColour.Muted,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f)); IconButton(onClick={editingCategory=cat;categoryColour=categoryColours[cat]?:0xFF22C55E;categoryDialog=true}) { Icon(Icons.Default.Palette,null,tint=categoryTint(cat)) } } }
-                                items(list,key={it.id}) { item ->
-                                    Row(Modifier.fillMaxWidth().background(LeafColour.Surface,RoundedCornerShape(13.dp)).clickable{openAsset=item.id}.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
-                                        if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.size(66.dp).border(3.dp,categoryTint(item.category),RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp))) else Box(Modifier.size(66.dp).border(3.dp,categoryTint(item.category),RoundedCornerShape(9.dp)).background(LeafColour.SurfaceAlt,RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
-                                        Column(Modifier.weight(1f).padding(horizontal=9.dp)){Text(item.title,fontWeight=FontWeight.SemiBold);Text(item.description.ifBlank{item.notes.ifBlank{"Aucune description"}},color=LeafColour.Muted,fontSize=11.sp,maxLines=2)}
-                                        IconButton(onClick={save(assets.map{if(it.id==item.id)it.copy(favorite=!it.favorite)else it},boards)}){Icon(if(item.favorite)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(item.favorite)Color(0xFFFFC107)else LeafColour.Muted)}
-                                        IconButton(onClick={save(assets.filterNot{it.id==item.id},boards.map{b->b.copy(tiers=b.tiers.map{t->t.copy(ids=t.ids-item.id)})})}){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red)}
+                        LazyVerticalGrid(columns=GridCells.Adaptive(minSize=if(compact) 96.dp else 124.dp),verticalArrangement=Arrangement.spacedBy(9.dp),horizontalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=10.dp)) {
+                            gridItems(visible,key={it.id}) { item ->
+                                Column(Modifier.fillMaxWidth().background(LeafColour.Surface,RoundedCornerShape(12.dp)).clickable{openAsset=item.id}.padding(7.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                    Box {
+                                        if(item.image.isNotBlank()) AsyncImage(item.image,item.title,Modifier.fillMaxWidth().aspectRatio(1f).border(3.dp,categoryTint(item.category),RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp))) else Box(Modifier.fillMaxWidth().aspectRatio(1f).border(3.dp,categoryTint(item.category),RoundedCornerShape(9.dp)).background(LeafColour.SurfaceAlt,RoundedCornerShape(9.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.Image,null)}
+                                        if(item.favorite) Icon(Icons.Default.Star,null,Modifier.align(Alignment.TopEnd).padding(4.dp),tint=Color(0xFFFFC107))
+                                    }
+                                    Text(item.title,fontWeight=FontWeight.SemiBold,fontSize=12.sp,maxLines=1)
+                                    Text(item.category,color=categoryTint(item.category),fontSize=10.sp,maxLines=1)
+                                    Row(verticalAlignment=Alignment.CenterVertically) {
+                                        IconButton(onClick={save(assets.map{if(it.id==item.id)it.copy(favorite=!it.favorite)else it},boards)},modifier=Modifier.size(30.dp)){Icon(if(item.favorite)Icons.Default.Star else Icons.Default.StarBorder,null,tint=if(item.favorite)Color(0xFFFFC107)else LeafColour.Muted,modifier=Modifier.size(18.dp))}
+                                        IconButton(onClick={save(assets.filterNot{it.id==item.id},boards.map{b->b.copy(tiers=b.tiers.map{t->t.copy(ids=t.ids-item.id)})})},modifier=Modifier.size(30.dp)){Icon(Icons.Default.DeleteOutline,null,tint=Color.Red,modifier=Modifier.size(18.dp))}
                                     }
                                 }
                             }
-                            if(visible.isEmpty()) item { Empty(if(page==1)"Bibliothèque vide. Importe une image." else "Aucune note pour le moment.") }
+                            if(visible.isEmpty()) item { Empty("Bibliothèque vide. Importe une image.") }
                         }
                     }
                 }
